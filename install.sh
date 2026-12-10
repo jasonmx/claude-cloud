@@ -12,8 +12,11 @@
 #
 # Idempotent; any failure exits non-zero, because the cache only keeps a run that exits 0.
 #
-# Override, for tests: CLOUD_BIN (where tool entry points go so the session's PATH has them,
-# /usr/local/bin).
+# Refuses on macOS: on the Mac, ~/.claude holds symlinks into dotfiles that this would replace
+# with copies.
+#
+# Overrides, for tests: CLOUD_BIN (where tool entry points go so the session's PATH has them,
+# /usr/local/bin); CLOUD_OS (the OS name the macOS refusal checks, uname -s).
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")" && pwd)
@@ -23,9 +26,11 @@ die() { echo "cloud-install: $*" >&2; exit 1; }
 
 case ${1:-} in
   default|ha) ENV=$1 ;;
-  -h|--help) sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) die "usage: install.sh default|ha" ;;
 esac
+[[ ${CLOUD_OS:-$(uname -s)} != Darwin ]] \
+  || die "refusing to run on macOS: it's for a claude.ai cloud environment, so paste the setup script there"
 
 user_layer() {
   local s
